@@ -1,30 +1,26 @@
-// This is a basic Flutter widget test.
+// Smoke test do bootstrap do app.
 //
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
+// Nesta etapa não há nenhuma lógica de domínio para testar — só confirma
+// que `CortePlusApp` sobe e renderiza a rota placeholder (`/`) sem lançar
+// exceção. As telas do fluxo público de agendamento (`/:slug`, ...)
+// dependem do client Supabase inicializado (não acontece em teste sem
+// `--dart-define-from-file`), então não são exercitadas por este smoke
+// test — a lógica pura delas é testada isoladamente em
+// `test/features/public_booking/`.
 
 import 'package:corte_plus/main.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('CortePlusApp sobe e mostra a tela placeholder', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      const ProviderScope(child: CortePlusApp()),
+    );
+    await tester.pumpAndSettle();
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
-
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.textContaining('Corte+'), findsOneWidget);
   });
 }
