@@ -308,6 +308,13 @@ void main() {
         await tester.pumpAndSettle();
 
         Future<void> submit() async {
+          // `ensureVisible` é necessário aqui: cada validação anterior
+          // adiciona um texto de erro inline logo acima do botão (ver
+          // `PublicBookingScreen._submit`), o que empurra "Enviar
+          // agendamento" para fora do viewport fixo do teste (800x600) a
+          // partir da segunda chamada.
+          await tester.ensureVisible(find.text('Enviar agendamento'));
+          await tester.pump();
           await tester.tap(find.text('Enviar agendamento'));
           await tester.pump();
         }

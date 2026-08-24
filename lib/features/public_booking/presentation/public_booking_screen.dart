@@ -185,11 +185,11 @@ class _BookingForm extends ConsumerWidget {
       return;
     }
 
-    if (state.errorMessage != null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(state.errorMessage!)));
-    }
+    // Para os demais códigos de erro (validação, rede genérica,
+    // horario_indisponivel), a mensagem já é exibida como texto inline
+    // logo acima do botão de envio (ver `build`, condicionado a
+    // `errorCode != agendamentoDuplicado`). Não disparamos SnackBar aqui
+    // para não duplicar a mesma mensagem em duas UIs simultâneas.
   }
 
   @override
