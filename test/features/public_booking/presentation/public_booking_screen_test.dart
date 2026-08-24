@@ -42,7 +42,7 @@ DateTime _nextDateWithWeekday(int weekday, {int startOffset = 1}) {
 
 /// Mesmo formatador usado pela tela (`PublicBookingScreen`), para montar o
 /// texto exato esperado do resumo de total sem hardcodar o espaço
-/// insecável (` `) que o `NumberFormat.currency` de `pt_BR` insere
+/// insecável (` `) que o `NumberFormat.currency` de `pt_BR` insere
 /// entre o símbolo "R$" e o valor.
 final _currency = NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$');
 
