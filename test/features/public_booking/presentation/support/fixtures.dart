@@ -90,14 +90,24 @@ BookingCreatedItem buildBookingCreatedItem({
   );
 }
 
+/// Sentinela usada só para distinguir "`proximaData` não informado" (usa o
+/// default abaixo) de "`proximaData` informado explicitamente como `null`"
+/// (mantém `null`) — um parâmetro opcional `DateTime? proximaData` sozinho
+/// não permite essa distinção, já que `??` trataria os dois casos da mesma
+/// forma e sempre cairia no default.
+const _proximaDataNaoInformada = Object();
+
 BookingLocateResult buildBookingLocateResult({
   int pendenteCount = 1,
-  DateTime? proximaData,
+  Object? proximaData = _proximaDataNaoInformada,
   bool temHistorico = true,
 }) {
+  final resolvedProximaData = identical(proximaData, _proximaDataNaoInformada)
+      ? DateTime(2026, 9, 1)
+      : proximaData as DateTime?;
   return BookingLocateResult(
     pendenteCount: pendenteCount,
-    proximaData: proximaData ?? DateTime(2026, 9, 1),
+    proximaData: resolvedProximaData,
     temHistorico: temHistorico,
   );
 }

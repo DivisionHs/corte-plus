@@ -22,6 +22,7 @@ import 'package:corte_plus/models/barbearia.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'support/fixtures.dart';
@@ -38,6 +39,12 @@ DateTime _nextDateWithWeekday(int weekday, {int startOffset = 1}) {
   }
   return DateTime(date.year, date.month, date.day);
 }
+
+/// Mesmo formatador usado pela tela (`PublicBookingScreen`), para montar o
+/// texto exato esperado do resumo de total sem hardcodar o espaço
+/// insecável (` `) que o `NumberFormat.currency` de `pt_BR` insere
+/// entre o símbolo "R$" e o valor.
+final _currency = NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$');
 
 void main() {
   setUpAll(() async {
@@ -90,7 +97,11 @@ void main() {
     await tester.tap(find.text('Corte'));
     await tester.pump();
     await pickAnyDate(tester);
+    await tester.ensureVisible(find.text('08:00'));
+    await tester.pump();
     await tester.tap(find.text('08:00'));
+    await tester.pump();
+    await tester.ensureVisible(find.text('Enviar agendamento'));
     await tester.pump();
     await tester.tap(find.text('Enviar agendamento'));
     await tester.pumpAndSettle();
@@ -219,21 +230,39 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      // Usa o texto completo e exato do resumo ("Total: ... • Duração
+      // estimada: ..."), não um `textContaining` solto pelo preço/duração
+      // isolados: o subtítulo de cada serviço na lista (`ServiceMultiSelect`)
+      // também mostra "R$ X,XX • Y min" para o mesmo serviço, então um
+      // finder por substring do preço/duração sozinho é ambíguo (bate tanto
+      // no subtítulo quanto no resumo).
       await tester.tap(find.text('Corte'));
       await tester.pump();
-      expect(find.textContaining('Duração estimada: 30 min'), findsOneWidget);
-      expect(find.textContaining('40,00'), findsOneWidget);
+      expect(
+        find.text(
+          'Total: ${_currency.format(40)} • Duração estimada: 30 min',
+        ),
+        findsOneWidget,
+      );
 
       await tester.tap(find.text('Barba'));
       await tester.pump();
-      expect(find.textContaining('Duração estimada: 60 min'), findsOneWidget);
-      expect(find.textContaining('65,00'), findsOneWidget);
+      expect(
+        find.text(
+          'Total: ${_currency.format(65)} • Duração estimada: 60 min',
+        ),
+        findsOneWidget,
+      );
 
       // Desmarcar volta ao total de um único serviço.
       await tester.tap(find.text('Corte'));
       await tester.pump();
-      expect(find.textContaining('Duração estimada: 30 min'), findsOneWidget);
-      expect(find.textContaining('25,00'), findsOneWidget);
+      expect(
+        find.text(
+          'Total: ${_currency.format(25)} • Duração estimada: 30 min',
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('trocar a seleção de serviço limpa o horário escolhido', (
@@ -252,6 +281,8 @@ void main() {
       await tester.pump();
       await pickAnyDate(tester);
 
+      await tester.ensureVisible(find.text('08:00'));
+      await tester.pump();
       await tester.tap(find.text('08:00'));
       await tester.pump();
       expect(choiceChipFor(tester, '08:00').selected, isTrue);
