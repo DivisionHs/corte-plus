@@ -1,9 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:mask_text_input_formatter/mask_text_input_formatter.dart';
 
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/design_tokens.dart';
 import '../../../models/booking_detail.dart';
+import '../../../shared/widgets/glass_card.dart';
+import '../../../shared/widgets/gold_gradient_button.dart';
+import '../../../shared/widgets/powered_by_footer.dart';
+import '../../../shared/widgets/responsive_booking_scaffold.dart';
+import '../../../shared/widgets/status_badge.dart';
 import '../application/booking_detail_controller.dart';
 import '../application/phone_utils.dart';
 import '../application/public_booking_providers.dart';
@@ -42,9 +51,9 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final barbeariaAsync = ref.watch(barbeariaBySlugProvider(widget.slug));
+    final tokens = Theme.of(context).extension<DesignTokens>()!;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Gerenciar agendamento')),
       body: barbeariaAsync.when(
         data: (barbearia) {
           final state = ref.watch(
@@ -54,72 +63,109 @@ class _BookingDetailScreenState extends ConsumerState<BookingDetailScreen> {
             bookingDetailControllerProvider(barbearia.id).notifier,
           );
 
-          return SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
+          return SafeArea(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Informe o WhatsApp usado no agendamento e o código de '
-                  'gestão recebido na confirmação.',
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _whatsappController,
-                  keyboardType: TextInputType.phone,
-                  inputFormatters: [_whatsappFormatter],
-                  decoration: const InputDecoration(
-                    labelText: 'WhatsApp',
-                    hintText: '(11) 99999-9999',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _codigoController,
-                  decoration: const InputDecoration(
-                    labelText: 'Código de gestão',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                FilledButton(
-                  onPressed: state.isLoading
-                      ? null
-                      : () => controller.search(
-                          whatsapp: _whatsappController.text,
-                          codigoGestao: _codigoController.text,
-                        ),
-                  child: state.isLoading
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Text('Ver meu agendamento'),
-                ),
-                if (state.errorMessage != null) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    state.errorMessage!,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
+                Expanded(
+                  child: SingleChildScrollView(
+                    child: ResponsiveBookingScaffold(
+                      padding: const EdgeInsets.all(AppSpacing.lg),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const SizedBox(height: AppSpacing.md),
+                          Center(
+                            child: Container(
+                              width: 56,
+                              height: 56,
+                              decoration: BoxDecoration(
+                                gradient: tokens.goldGradient,
+                                borderRadius: BorderRadius.circular(18),
+                              ),
+                              child: const Icon(
+                                LucideIcons.keyRound,
+                                color: AppColors.onGold,
+                                size: 28,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          Text(
+                            'Gerenciar agendamento',
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.headlineSmall,
+                          ),
+                          const SizedBox(height: AppSpacing.xl),
+                          GlassCard(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                const Text(
+                                  'Informe o WhatsApp usado no agendamento e o código de '
+                                  'gestão recebido na confirmação.',
+                                  style: TextStyle(color: AppColors.textMuted),
+                                ),
+                                const SizedBox(height: AppSpacing.md),
+                                TextField(
+                                  controller: _whatsappController,
+                                  keyboardType: TextInputType.phone,
+                                  inputFormatters: [_whatsappFormatter],
+                                  decoration: const InputDecoration(
+                                    labelText: 'WhatsApp',
+                                    hintText: '(11) 99999-9999',
+                                  ),
+                                ),
+                                const SizedBox(height: AppSpacing.md),
+                                TextField(
+                                  controller: _codigoController,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Código de gestão',
+                                  ),
+                                ),
+                                const SizedBox(height: AppSpacing.md),
+                                GoldGradientButton(
+                                  label: 'Ver meu agendamento',
+                                  icon: LucideIcons.search,
+                                  isLoading: state.isLoading,
+                                  onPressed: () => controller.search(
+                                    whatsapp: _whatsappController.text,
+                                    codigoGestao: _codigoController.text,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (state.errorMessage != null) ...[
+                            const SizedBox(height: AppSpacing.md),
+                            Text(
+                              state.errorMessage!,
+                              style: const TextStyle(color: AppColors.error),
+                            ),
+                          ],
+                          if (state.hasSearched &&
+                              state.rows != null &&
+                              state.rows!.isNotEmpty) ...[
+                            const SizedBox(height: AppSpacing.lg),
+                            for (final row in state.rows!)
+                              Padding(
+                                padding: const EdgeInsets.only(
+                                  bottom: AppSpacing.sm,
+                                ),
+                                child: _BookingDetailCard(
+                                  row: row,
+                                  isCancelling: state.isCancelling,
+                                  onCancel: row.status == 'pendente'
+                                      ? () => controller.cancel(row)
+                                      : null,
+                                ),
+                              ),
+                          ],
+                        ],
+                      ),
                     ),
                   ),
-                ],
-                if (state.hasSearched &&
-                    state.rows != null &&
-                    state.rows!.isNotEmpty) ...[
-                  const SizedBox(height: 24),
-                  for (final row in state.rows!)
-                    _BookingDetailCard(
-                      row: row,
-                      isCancelling: state.isCancelling,
-                      onCancel: row.status == 'pendente'
-                          ? () => controller.cancel(row)
-                          : null,
-                    ),
-                ],
+                ),
+                const PoweredByFooter(),
               ],
             ),
           );
@@ -150,47 +196,55 @@ class _BookingDetailCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final currency = NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$');
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    row.servicoNome,
-                    style: const TextStyle(fontWeight: FontWeight.bold),
+    return GlassCard(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        row.servicoNome,
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                    ),
+                    StatusBadge.fromRaw(row.status),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  '${DateFormat('dd/MM/yyyy', 'pt_BR').format(row.dataAtendimento)} '
+                  '• ${row.horaInicio.substring(0, 5)}',
+                  style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  currency.format(row.valorPago),
+                  style: const TextStyle(
+                    color: AppColors.gold,
+                    fontWeight: FontWeight.w600,
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${DateFormat('dd/MM/yyyy', 'pt_BR').format(row.dataAtendimento)} '
-                    '• ${row.horaInicio.substring(0, 5)}',
-                  ),
-                  const SizedBox(height: 4),
-                  Text(currency.format(row.valorPago)),
-                  const SizedBox(height: 4),
-                  Text('Status: ${row.status ?? '—'}'),
-                ],
-              ),
+                ),
+              ],
             ),
-            if (onCancel != null)
-              IconButton(
-                icon: isCancelling
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.cancel_outlined),
-                tooltip: 'Cancelar',
-                onPressed: isCancelling ? null : onCancel,
-              ),
-          ],
-        ),
+          ),
+          if (onCancel != null)
+            IconButton(
+              icon: isCancelling
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.cancel_outlined, color: AppColors.error),
+              tooltip: 'Cancelar',
+              onPressed: isCancelling ? null : onCancel,
+            ),
+        ],
       ),
     );
   }

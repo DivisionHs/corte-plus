@@ -13,6 +13,7 @@ import 'package:corte_plus/features/public_booking/application/booking_error_mes
 import 'package:corte_plus/features/public_booking/application/public_booking_providers.dart';
 import 'package:corte_plus/models/booking_detail.dart';
 import 'package:corte_plus/models/booking_write_result.dart';
+import 'package:corte_plus/shared/widgets/status_badge.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -46,6 +47,13 @@ void main() {
       overrides: overrides(),
       initialLocation: '/barbearia-teste/agendamento/manual',
     );
+  }
+
+  /// Status atualmente exibido pelo (único) `StatusBadge` na tela — a
+  /// contrapartida visual de `BookingDetail.status`, agora renderizada como
+  /// badge (`StatusBadge`) em vez de texto plano "Status: ...".
+  BookingStatus currentStatusBadge(WidgetTester tester) {
+    return tester.widget<StatusBadge>(find.byType(StatusBadge)).status;
   }
 
   Future<void> fillAndSearch(
@@ -134,7 +142,7 @@ void main() {
 
     expect(find.text('Corte'), findsOneWidget);
     expect(find.textContaining('40,00'), findsOneWidget);
-    expect(find.text('Status: pendente'), findsOneWidget);
+    expect(currentStatusBadge(tester), BookingStatus.pendente);
     expect(find.byIcon(Icons.cancel_outlined), findsOneWidget);
   });
 
@@ -188,7 +196,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.cancel_outlined));
     await tester.pumpAndSettle();
 
-    expect(find.text('Status: cancelado'), findsOneWidget);
+    expect(currentStatusBadge(tester), BookingStatus.cancelado);
     expect(find.byIcon(Icons.cancel_outlined), findsNothing);
   });
 
@@ -218,7 +226,7 @@ void main() {
     completer.complete(buildCancelBookingResult());
     await tester.pumpAndSettle();
 
-    expect(find.text('Status: cancelado'), findsOneWidget);
+    expect(currentStatusBadge(tester), BookingStatus.cancelado);
   });
 
   group('cancelamento negado — sempre a mesma mensagem genérica', () {
@@ -240,7 +248,7 @@ void main() {
 
       expect(find.text(genericDeniedMessage), findsOneWidget);
       // Status não muda quando o cancelamento é negado.
-      expect(find.text('Status: pendente'), findsOneWidget);
+      expect(currentStatusBadge(tester), BookingStatus.pendente);
     });
 
     testWidgets('motivo desconhecido (nunca visto na prática)', (

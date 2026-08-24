@@ -6,6 +6,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'core/env/env.dart';
 import 'core/router/app_router.dart';
 import 'core/supabase/supabase_init.dart';
+import 'core/theme/app_theme.dart';
 
 /// Bootstrap do app.
 ///
@@ -44,9 +45,8 @@ class CortePlusApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp.router(
       title: 'Corte+',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-      ),
+      theme: AppTheme.dark,
+      themeMode: ThemeMode.dark,
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,

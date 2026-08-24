@@ -2,8 +2,10 @@
 // widget do fluxo público de agendamento.
 //
 // [pumpApp] monta uma árvore equivalente à de `CortePlusApp`
-// (`lib/main.dart`): mesmos `localizationsDelegates`/`locale: Locale('pt',
-// 'BR')`, dentro de um `ProviderScope` com [overrides] (tipicamente
+// (`lib/main.dart`): mesmo `theme: AppTheme.dark` (as telas redesenhadas
+// leem `Theme.of(context).extension<DesignTokens>()!`, que só existe nesse
+// tema), mesmos `localizationsDelegates`/`locale: Locale('pt', 'BR')`,
+// dentro de um `ProviderScope` com [overrides] (tipicamente
 // `publicBookingRepositoryProvider` mockado, ver `support/mocks.dart`).
 //
 // Decisão técnica: em vez de importar o `appRouter` global de
@@ -16,6 +18,7 @@
 // não tocar em lógica/tela de produção).
 library;
 
+import 'package:corte_plus/core/theme/app_theme.dart';
 import 'package:corte_plus/features/public_booking/presentation/booking_confirmation_screen.dart';
 import 'package:corte_plus/features/public_booking/presentation/booking_detail_screen.dart';
 import 'package:corte_plus/features/public_booking/presentation/locate_booking_screen.dart';
@@ -89,6 +92,7 @@ Future<void> pumpApp(
     ProviderScope(
       overrides: overrides,
       child: MaterialApp.router(
+        theme: AppTheme.dark,
         localizationsDelegates: const [
           GlobalMaterialLocalizations.delegate,
           GlobalWidgetsLocalizations.delegate,

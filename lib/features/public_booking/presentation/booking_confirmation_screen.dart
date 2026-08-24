@@ -3,8 +3,17 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/design_tokens.dart';
 import '../../../models/booking.dart';
+import '../../../shared/widgets/glass_card.dart';
+import '../../../shared/widgets/gold_gradient_button.dart';
+import '../../../shared/widgets/gold_outline_button.dart';
+import '../../../shared/widgets/powered_by_footer.dart';
+import '../../../shared/widgets/responsive_booking_scaffold.dart';
 import '../application/public_booking_providers.dart';
 
 /// Payload de navegação para [BookingConfirmationScreen], passado via
@@ -80,83 +89,122 @@ class _BookingConfirmationScreenState
 
   @override
   Widget build(BuildContext context) {
+    final tokens = Theme.of(context).extension<DesignTokens>()!;
     final items = widget.args.items;
     final codigo = items.isNotEmpty ? items.first.codigoGestao : null;
     final total = items.fold<double>(0, (sum, i) => sum + i.valorPago);
     final currency = NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$');
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Agendamento confirmado')),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Seu agendamento foi registrado.',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 16),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
+        child: Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                child: ResponsiveBookingScaffold(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      for (final item in items)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 4),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Expanded(child: Text(item.servicoNome)),
-                              Text(
-                                '${item.horaInicio.substring(0, 5)} • ${currency.format(item.valorPago)}',
-                              ),
-                            ],
+                      const SizedBox(height: AppSpacing.lg),
+                      Center(
+                        child: Container(
+                          width: 72,
+                          height: 72,
+                          decoration: BoxDecoration(
+                            gradient: tokens.goldGradient,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            LucideIcons.check,
+                            color: AppColors.onGold,
+                            size: 36,
                           ),
                         ),
-                      const Divider(),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text(
-                            'Total',
-                            style: TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                          Text(
-                            currency.format(total),
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      Text(
+                        'Seu agendamento foi registrado.',
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.headlineSmall,
+                      ),
+                      const SizedBox(height: AppSpacing.xl),
+                      GlassCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            for (final item in items)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: AppSpacing.xs,
+                                ),
+                                child: Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Expanded(child: Text(item.servicoNome)),
+                                    Text(
+                                      '${item.horaInicio.substring(0, 5)} • ${currency.format(item.valorPago)}',
+                                      style: const TextStyle(
+                                        color: AppColors.textMuted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            const Divider(),
+                            Row(
+                              mainAxisAlignment:
+                                  MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  'Total',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleSmall,
+                                ),
+                                Text(
+                                  currency.format(total),
+                                  style: const TextStyle(
+                                    color: AppColors.gold,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                              ],
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      if (codigo != null)
+                        _CodigoGestaoCard(
+                          codigo: codigo,
+                          persisted: _persisted,
+                          persistFailed: _persistFailed,
+                          onCopy: () => _copyCode(codigo),
+                        ),
+                      const SizedBox(height: AppSpacing.xl),
+                      GoldGradientButton(
+                        label: 'Voltar ao início',
+                        icon: LucideIcons.house,
+                        onPressed: () => context.go('/${widget.args.slug}'),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      GoldOutlineButton(
+                        label: 'Gerenciar este agendamento',
+                        icon: LucideIcons.keyRound,
+                        onPressed: () => context.push(
+                          '/${widget.args.slug}/agendamento/manual',
+                        ),
                       ),
                     ],
                   ),
                 ),
               ),
-              const SizedBox(height: 24),
-              if (codigo != null) _CodigoGestaoCard(
-                codigo: codigo,
-                persisted: _persisted,
-                persistFailed: _persistFailed,
-                onCopy: () => _copyCode(codigo),
-              ),
-              const SizedBox(height: 24),
-              FilledButton(
-                onPressed: () => context.go('/${widget.args.slug}'),
-                child: const Text('Voltar ao início'),
-              ),
-              const SizedBox(height: 8),
-              OutlinedButton(
-                onPressed: () =>
-                    context.push('/${widget.args.slug}/agendamento/manual'),
-                child: const Text('Gerenciar este agendamento'),
-              ),
-            ],
-          ),
+            ),
+            const PoweredByFooter(),
+          ],
         ),
       ),
     );
@@ -178,50 +226,60 @@ class _CodigoGestaoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      color: Theme.of(context).colorScheme.primaryContainer,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Guarde este código',
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'É a única forma de ver os detalhes, cancelar ou alterar '
-              'este agendamento depois. Não há recuperação automática se '
-              'você perder este código.',
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: SelectableText(
-                    codigo,
-                    style: const TextStyle(fontFamily: 'monospace'),
+    return GlassCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(LucideIcons.keyRound, size: 16, color: AppColors.gold),
+              const SizedBox(width: AppSpacing.xs),
+              Text(
+                'Guarde este código',
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  color: AppColors.gold,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          const Text(
+            'É a única forma de ver os detalhes, cancelar ou alterar '
+            'este agendamento depois. Não há recuperação automática se '
+            'você perder este código.',
+            style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Row(
+            children: [
+              Expanded(
+                child: SelectableText(
+                  codigo,
+                  style: const TextStyle(
+                    fontFamily: 'monospace',
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
                   ),
                 ),
-                IconButton(
-                  icon: const Icon(Icons.copy),
-                  tooltip: 'Copiar',
-                  onPressed: onCopy,
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text(
-              persistFailed
-                  ? 'Não foi possível salvar este código neste dispositivo — copie-o agora.'
-                  : (persisted
-                        ? 'Também salvo neste dispositivo.'
-                        : 'Salvando neste dispositivo…'),
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ],
-        ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.copy, color: AppColors.gold),
+                tooltip: 'Copiar',
+                onPressed: onCopy,
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            persistFailed
+                ? 'Não foi possível salvar este código neste dispositivo — copie-o agora.'
+                : (persisted
+                      ? 'Também salvo neste dispositivo.'
+                      : 'Salvando neste dispositivo…'),
+            style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+          ),
+        ],
       ),
     );
   }

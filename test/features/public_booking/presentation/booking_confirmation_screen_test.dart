@@ -176,6 +176,12 @@ void main() {
     await pumpConfirmation(tester);
     await tester.pumpAndSettle();
 
+    // O redesign visual (ícone de sucesso + cards com mais respiro) empurra
+    // o botão para fora da viewport fixa do teste (800x600) — precisa
+    // rolar até ele antes de tocar, como já é feito em outros testes deste
+    // fluxo (ver `public_booking_screen_test.dart`).
+    await tester.ensureVisible(find.text('Voltar ao início'));
+    await tester.pump();
     await tester.tap(find.text('Voltar ao início'));
     await tester.pumpAndSettle();
 
@@ -191,6 +197,8 @@ void main() {
       await pumpConfirmation(tester);
       await tester.pumpAndSettle();
 
+      await tester.ensureVisible(find.text('Gerenciar este agendamento'));
+      await tester.pump();
       await tester.tap(find.text('Gerenciar este agendamento'));
       await tester.pumpAndSettle();
 

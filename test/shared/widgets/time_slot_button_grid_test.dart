@@ -1,4 +1,10 @@
-import 'package:corte_plus/features/public_booking/presentation/widgets/time_slot_grid.dart';
+// Testes de widget de `TimeSlotButtonGrid`/`TimeSlotButton`
+// (`lib/shared/widgets/time_slot_button_grid.dart`) — substituem a antiga
+// `TimeSlotGrid` (`ChoiceChip`-based, removida na Fase 2 do redesign
+// visual). Mesma cobertura de comportamento da suíte anterior
+// (`time_slot_grid_test.dart`), adaptada ao novo widget.
+import 'package:corte_plus/core/theme/app_theme.dart';
+import 'package:corte_plus/shared/widgets/time_slot_button_grid.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -11,8 +17,9 @@ Future<void> _pump(
 }) {
   return tester.pumpWidget(
     MaterialApp(
+      theme: AppTheme.dark,
       home: Scaffold(
-        body: TimeSlotGrid(
+        body: TimeSlotButtonGrid(
           slots: slots,
           busySlots: busySlots,
           selected: selected,
@@ -26,7 +33,7 @@ Future<void> _pump(
 void main() {
   const slots = ['08:00', '08:30', '09:00'];
 
-  testWidgets('renderiza um ChoiceChip por slot', (tester) async {
+  testWidgets('renderiza um TimeSlotButton por slot', (tester) async {
     await _pump(
       tester,
       slots: slots,
@@ -35,13 +42,13 @@ void main() {
       onSelect: (_) {},
     );
 
-    expect(find.byType(ChoiceChip), findsNWidgets(3));
+    expect(find.byType(TimeSlotButton), findsNWidgets(3));
     for (final slot in slots) {
       expect(find.text(slot), findsOneWidget);
     }
   });
 
-  testWidgets('slots ocupados ficam desabilitados (onSelected nulo)', (
+  testWidgets('slots ocupados ficam desabilitados (onTap nulo)', (
     tester,
   ) async {
     await _pump(
@@ -52,14 +59,16 @@ void main() {
       onSelect: (_) {},
     );
 
-    final chips = tester.widgetList<ChoiceChip>(find.byType(ChoiceChip)).toList();
-    final busyChip = chips.firstWhere(
-      (c) => (c.label as Text).data == '08:30',
-    );
-    expect(busyChip.onSelected, isNull);
+    final buttons = tester
+        .widgetList<TimeSlotButton>(find.byType(TimeSlotButton))
+        .toList();
+    final busyButton = buttons.firstWhere((w) => w.slot == '08:30');
+    expect(busyButton.busy, isTrue);
+    expect(busyButton.onTap, isNull);
 
-    final freeChip = chips.firstWhere((c) => (c.label as Text).data == '08:00');
-    expect(freeChip.onSelected, isNotNull);
+    final freeButton = buttons.firstWhere((w) => w.slot == '08:00');
+    expect(freeButton.busy, isFalse);
+    expect(freeButton.onTap, isNotNull);
   });
 
   testWidgets('tocar num slot ocupado não chama onSelect', (tester) async {
@@ -89,14 +98,14 @@ void main() {
       onSelect: (_) {},
     );
 
-    final chips = tester.widgetList<ChoiceChip>(find.byType(ChoiceChip)).toList();
-    final selectedChip = chips.firstWhere(
-      (c) => (c.label as Text).data == '09:00',
-    );
-    expect(selectedChip.selected, isTrue);
+    final buttons = tester
+        .widgetList<TimeSlotButton>(find.byType(TimeSlotButton))
+        .toList();
+    final selectedButton = buttons.firstWhere((w) => w.slot == '09:00');
+    expect(selectedButton.selected, isTrue);
 
-    final otherChip = chips.firstWhere((c) => (c.label as Text).data == '08:00');
-    expect(otherChip.selected, isFalse);
+    final otherButton = buttons.firstWhere((w) => w.slot == '08:00');
+    expect(otherButton.selected, isFalse);
   });
 
   testWidgets('tocar num slot livre chama onSelect com o horário certo', (
@@ -128,7 +137,7 @@ void main() {
       onSelect: (_) {},
     );
 
-    expect(find.byType(ChoiceChip), findsNothing);
+    expect(find.byType(TimeSlotButton), findsNothing);
     expect(
       find.text('Nenhum horário disponível para esta data.'),
       findsOneWidget,

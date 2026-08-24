@@ -2,9 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:mask_text_input_formatter/mask_text_input_formatter.dart';
 
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/design_tokens.dart';
 import '../../../models/booking_locate_result.dart';
+import '../../../shared/widgets/glass_card.dart';
+import '../../../shared/widgets/gold_gradient_button.dart';
+import '../../../shared/widgets/gold_outline_button.dart';
+import '../../../shared/widgets/powered_by_footer.dart';
+import '../../../shared/widgets/responsive_booking_scaffold.dart';
 import '../application/locate_booking_controller.dart';
 import '../application/phone_utils.dart';
 import '../application/public_booking_providers.dart';
@@ -37,9 +46,9 @@ class _LocateBookingScreenState extends ConsumerState<LocateBookingScreen> {
   @override
   Widget build(BuildContext context) {
     final barbeariaAsync = ref.watch(barbeariaBySlugProvider(widget.slug));
+    final tokens = Theme.of(context).extension<DesignTokens>()!;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Meus agendamentos')),
       body: barbeariaAsync.when(
         data: (barbearia) {
           final state = ref.watch(
@@ -49,63 +58,128 @@ class _LocateBookingScreenState extends ConsumerState<LocateBookingScreen> {
             locateBookingControllerProvider(barbearia.id).notifier,
           );
 
-          return SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
+          return SafeArea(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Informe seu WhatsApp para conferir.'),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _whatsappController,
-                  keyboardType: TextInputType.phone,
-                  inputFormatters: [_whatsappFormatter],
-                  decoration: const InputDecoration(
-                    labelText: 'WhatsApp',
-                    hintText: '(11) 99999-9999',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                FilledButton(
-                  onPressed: state.isLoading
-                      ? null
-                      : () => controller.search(_whatsappController.text),
-                  child: state.isLoading
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Text('Conferir'),
-                ),
-                if (state.errorMessage != null) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    state.errorMessage!,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
+                Expanded(
+                  child: SingleChildScrollView(
+                    child: ResponsiveBookingScaffold(
+                      padding: const EdgeInsets.all(AppSpacing.lg),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const SizedBox(height: AppSpacing.md),
+                          Center(
+                            child: Container(
+                              width: 56,
+                              height: 56,
+                              decoration: BoxDecoration(
+                                gradient: tokens.goldGradient,
+                                borderRadius: BorderRadius.circular(18),
+                              ),
+                              child: const Icon(
+                                LucideIcons.calendarDays,
+                                color: AppColors.onGold,
+                                size: 28,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          Text(
+                            'Meus agendamentos',
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.headlineSmall,
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          const Text(
+                            'Informe seu WhatsApp para conferir.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: AppColors.textMuted),
+                          ),
+                          const SizedBox(height: AppSpacing.xl),
+                          GlassCard(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                TextField(
+                                  controller: _whatsappController,
+                                  keyboardType: TextInputType.phone,
+                                  inputFormatters: [_whatsappFormatter],
+                                  decoration: const InputDecoration(
+                                    labelText: 'WhatsApp',
+                                    hintText: '(11) 99999-9999',
+                                  ),
+                                ),
+                                const SizedBox(height: AppSpacing.md),
+                                GoldGradientButton(
+                                  label: 'Conferir',
+                                  icon: LucideIcons.search,
+                                  isLoading: state.isLoading,
+                                  onPressed: () =>
+                                      controller.search(_whatsappController.text),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (state.errorMessage != null) ...[
+                            const SizedBox(height: AppSpacing.md),
+                            Text(
+                              state.errorMessage!,
+                              style: const TextStyle(color: AppColors.error),
+                            ),
+                          ],
+                          if (state.hasSearched && state.result != null) ...[
+                            const SizedBox(height: AppSpacing.lg),
+                            _LocateResultCard(result: state.result!),
+                          ],
+                          const SizedBox(height: AppSpacing.xl),
+                          GlassCard(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    const Icon(
+                                      LucideIcons.keyRound,
+                                      size: 16,
+                                      color: AppColors.gold,
+                                    ),
+                                    const SizedBox(width: AppSpacing.xs),
+                                    Text(
+                                      'Ver detalhes ou alterar',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleSmall
+                                          ?.copyWith(color: AppColors.gold),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: AppSpacing.xs),
+                                const Text(
+                                  'Para ver o serviço, valor, horário exato ou para '
+                                  'cancelar, use o código de gestão recebido na confirmação '
+                                  'do seu agendamento.',
+                                  style: TextStyle(
+                                    color: AppColors.textMuted,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                                const SizedBox(height: AppSpacing.md),
+                                GoldOutlineButton(
+                                  label: 'Já tenho meu código de gestão',
+                                  onPressed: () => context.push(
+                                    '/${widget.slug}/agendamento/manual',
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ],
-                if (state.hasSearched && state.result != null) ...[
-                  const SizedBox(height: 24),
-                  _LocateResultCard(result: state.result!),
-                ],
-                const SizedBox(height: 24),
-                const Divider(),
-                const SizedBox(height: 12),
-                const Text(
-                  'Para ver o serviço, valor, horário exato ou para '
-                  'cancelar, use o código de gestão recebido na confirmação '
-                  'do seu agendamento.',
                 ),
-                const SizedBox(height: 8),
-                OutlinedButton(
-                  onPressed: () =>
-                      context.push('/${widget.slug}/agendamento/manual'),
-                  child: const Text('Já tenho meu código de gestão'),
-                ),
+                const PoweredByFooter(),
               ],
             ),
           );
@@ -130,26 +204,29 @@ class _LocateResultCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!result.temHistorico) {
-      return const Text('Nenhum agendamento encontrado para este WhatsApp.');
+      return const GlassCard(
+        child: Text(
+          'Nenhum agendamento encontrado para este WhatsApp.',
+          style: TextStyle(color: AppColors.textMuted),
+        ),
+      );
     }
     final pendenteCount = result.pendenteCount;
     final proximaData = result.proximaData;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Você tem $pendenteCount agendamento(s) pendente(s).'),
-            if (proximaData != null) ...[
-              const SizedBox(height: 4),
-              Text(
-                'O mais próximo é em '
-                '${DateFormat('dd/MM/yyyy', 'pt_BR').format(proximaData)}.',
-              ),
-            ],
+    return GlassCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Você tem $pendenteCount agendamento(s) pendente(s).'),
+          if (proximaData != null) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              'O mais próximo é em '
+              '${DateFormat('dd/MM/yyyy', 'pt_BR').format(proximaData)}.',
+              style: const TextStyle(color: AppColors.textMuted),
+            ),
           ],
-        ),
+        ],
       ),
     );
   }

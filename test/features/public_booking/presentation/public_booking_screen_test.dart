@@ -19,10 +19,12 @@ import 'dart:async';
 import 'package:corte_plus/features/public_booking/application/public_booking_providers.dart';
 import 'package:corte_plus/features/public_booking/data/public_booking_exceptions.dart';
 import 'package:corte_plus/models/barbearia.dart';
+import 'package:corte_plus/shared/widgets/time_slot_button_grid.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'support/fixtures.dart';
@@ -107,10 +109,10 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  ChoiceChip choiceChipFor(WidgetTester tester, String label) {
+  TimeSlotButton timeSlotButtonFor(WidgetTester tester, String label) {
     return tester
-        .widgetList<ChoiceChip>(find.byType(ChoiceChip))
-        .firstWhere((c) => (c.label as Text).data == label);
+        .widgetList<TimeSlotButton>(find.byType(TimeSlotButton))
+        .firstWhere((w) => w.slot == label);
   }
 
   group('entrada por slug', () {
@@ -210,7 +212,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byIcon(Icons.search));
+      await tester.tap(find.byIcon(LucideIcons.search));
       await tester.pumpAndSettle();
 
       expect(find.text('Meus agendamentos'), findsOneWidget);
@@ -232,7 +234,7 @@ void main() {
 
       // Usa o texto completo e exato do resumo ("Total: ... • Duração
       // estimada: ..."), não um `textContaining` solto pelo preço/duração
-      // isolados: o subtítulo de cada serviço na lista (`ServiceMultiSelect`)
+      // isolados: o subtítulo de cada card na grade (`ServiceSelectableCard`)
       // também mostra "R$ X,XX • Y min" para o mesmo serviço, então um
       // finder por substring do preço/duração sozinho é ambíguo (bate tanto
       // no subtítulo quanto no resumo).
@@ -285,12 +287,12 @@ void main() {
       await tester.pump();
       await tester.tap(find.text('08:00'));
       await tester.pump();
-      expect(choiceChipFor(tester, '08:00').selected, isTrue);
+      expect(timeSlotButtonFor(tester, '08:00').selected, isTrue);
 
       await tester.tap(find.text('Barba'));
       await tester.pump();
 
-      expect(choiceChipFor(tester, '08:00').selected, isFalse);
+      expect(timeSlotButtonFor(tester, '08:00').selected, isFalse);
     });
   });
 
@@ -488,12 +490,12 @@ void main() {
 
       expect(find.text('Escolha um horário'), findsOneWidget);
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
-      expect(find.byType(ChoiceChip), findsNothing);
+      expect(find.byType(TimeSlotButton), findsNothing);
 
       completer.complete(const []);
       await tester.pumpAndSettle();
 
-      expect(find.byType(ChoiceChip), findsWidgets);
+      expect(find.byType(TimeSlotButton), findsWidgets);
     });
 
     testWidgets('desabilita os slots retornados por get_horarios_ocupados', (
@@ -510,8 +512,8 @@ void main() {
 
       await pickAnyDate(tester);
 
-      expect(choiceChipFor(tester, '09:00').onSelected, isNull);
-      expect(choiceChipFor(tester, '08:00').onSelected, isNotNull);
+      expect(timeSlotButtonFor(tester, '09:00').onTap, isNull);
+      expect(timeSlotButtonFor(tester, '08:00').onTap, isNotNull);
     });
   });
 
@@ -613,7 +615,7 @@ void main() {
           find.text('Este horário já está ocupado. Escolha outro.'),
           findsOneWidget,
         );
-        expect(choiceChipFor(tester, '08:00').selected, isFalse);
+        expect(timeSlotButtonFor(tester, '08:00').selected, isFalse);
         // Uma vez na seleção de data, outra vez após o conflito.
         verify(
           () => repo.fetchHorariosOcupados(
